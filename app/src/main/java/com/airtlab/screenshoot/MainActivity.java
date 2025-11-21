@@ -2,12 +2,17 @@ package com.airtlab.screenshoot;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import android.content.Intent;
 import android.media.projection.MediaProjectionManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.Toast;
+
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private static final int REQUEST_MEDIA_PROJECTION = 1000;
@@ -20,16 +25,46 @@ public class MainActivity extends AppCompatActivity {
         
         mProjectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         
-        // 设置按钮点击监听器
+        // 设置按钮点击监听器 - 点击时请求授权并启动服务
         Button btnHello = findViewById(R.id.btnHello);
         btnHello.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Log.d("MainActivity", "hello");
+                Log.d("MainActivity", "Button clicked");
+                
+                // 检查服务是否已经在运行
+                if (isServiceRunning(ScreenshotService.class)) {
+                    Toast.makeText(MainActivity.this, "截图服务已在运行中", Toast.LENGTH_SHORT).show();
+                    Log.d("MainActivity", "Service is already running, skip permission request");
+                } else {
+                    // 服务未运行，请求屏幕录制权限
+                    requestScreenCapturePermission();
+                }
             }
         });
+    }
+    
+    /**
+     * 检查服务是否正在运行
+     */
+    private boolean isServiceRunning(Class<?> serviceClass) {
+        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        List<ActivityManager.RunningServiceInfo> runningServices = manager.getRunningServices(Integer.MAX_VALUE);
         
-        // 请求屏幕录制权限
+        for (ActivityManager.RunningServiceInfo service : runningServices) {
+            if (serviceClass.getName().equals(service.service.getClassName())) {
+                Log.d("MainActivity", "Service " + serviceClass.getSimpleName() + " is running");
+                return true;
+            }
+        }
+        Log.d("MainActivity", "Service " + serviceClass.getSimpleName() + " is not running");
+        return false;
+    }
+    
+    /**
+     * 请求屏幕录制权限
+     */
+    private void requestScreenCapturePermission() {
         Intent captureIntent = mProjectionManager.createScreenCaptureIntent();
         startActivityForResult(captureIntent, REQUEST_MEDIA_PROJECTION);
     }
