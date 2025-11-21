@@ -3,6 +3,7 @@ plugins {
 }
 
 android {
+    namespace 'com.airtlab.screenshoot'
     compileSdk 34
 
     defaultConfig {
